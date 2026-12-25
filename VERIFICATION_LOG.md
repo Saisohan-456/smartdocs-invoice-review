@@ -45,4 +45,8 @@ Executed against live **Google Gemini API** using model **`gemini-3.5-flash-lite
 
 - **GitHub repository:** https://github.com/Saisohan-456/smartdocs-invoice-review (pushed cleanly on branch `main`, 0 secrets committed).
 - **Live Streamlit Community Cloud URL:** https://smartdocs-invoice-review-8jclmpkczn2dewygnxjvtu.streamlit.app/
-- **Hosted extraction verification:** **PENDING** — app loads on Streamlit Cloud, but live extraction currently returns `Authentication failed with the Gemini API`. User needs to verify the exact `GEMINI_API_KEY` value inside Streamlit Cloud **App settings → Secrets** (no extra quotes, not placeholder `your_real_key_here`), save, and reboot the app.
+- **Hosted extraction verification:** **PASS** — Verified live on the deployed HTTPS URL after updating Streamlit Cloud Secrets:
+  - Sidebar reported `Gemini API key detected.` (model `gemini-3.5-flash-lite`; quota incremented `0/15` → `1/15`).
+  - Uploaded `01_valid_harborview_parks.pdf` (10.9 KB, 1 page), preview rendered, clicked **Extract Invoice**.
+  - Extracted: `Harborview Parks & Landscaping Ltd.`, `INV-00412`, `2026-11-10`, Due `2026-12-10`, `USD`, Subtotal `1990.00`, Tax `159.20`, Other `45.00`, Grand total `2194.20`.
+  - Overall status: **`READY FOR CLERK APPROVAL`** (did not save record so hosted demo DB stayed clean).
