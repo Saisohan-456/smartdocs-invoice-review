@@ -41,7 +41,8 @@ Executed against live **Google Gemini API** using model **`gemini-3.5-flash-lite
 
 ---
 
-## 3. Not Yet Verified (Pending Cloud Deployment)
+## 3. Cloud Deployment Status (2026-12-25)
 
-- **Public Streamlit Community Cloud live URL:** Not yet deployed (requires user authorization to create/publish the GitHub repo and manual Streamlit Community Cloud login + secret entry).
-- **Live browser verification on the hosted URL:** Pending deployment.
+- **GitHub repository:** https://github.com/Saisohan-456/smartdocs-invoice-review (pushed cleanly on branch `main`, 0 secrets committed).
+- **Live Streamlit Community Cloud URL:** https://smartdocs-invoice-review-8jclmpkczn2dewygnxjvtu.streamlit.app/
+- **Hosted extraction verification:** **PENDING** — app loads on Streamlit Cloud, but live extraction currently returns `Authentication failed with the Gemini API`. User needs to verify the exact `GEMINI_API_KEY` value inside Streamlit Cloud **App settings → Secrets** (no extra quotes, not placeholder `your_real_key_here`), save, and reboot the app.

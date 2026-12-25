@@ -70,25 +70,44 @@ class ExtractionResult:
     raw_warning: Optional[str] = None
 
 
+_PLACEHOLDER_KEYS = {
+    "your_api_key_here",
+    "your_real_key_here",
+    "replace_me",
+}
+
+
+def _clean_secret(value: Optional[str]) -> Optional[str]:
+    """Strip whitespace and accidental surrounding quotes from a secret value."""
+    if value is None:
+        return None
+    cleaned = str(value).strip()
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in ('"', "'"):
+        cleaned = cleaned[1:-1].strip()
+    return cleaned or None
+
+
 def get_gemini_api_key(override_key: Optional[str] = None) -> Optional[str]:
     """Resolve the Gemini API key without logging or exposing it."""
-    if override_key and override_key.strip():
-        return override_key.strip()
+    cleaned_override = _clean_secret(override_key)
+    if cleaned_override and cleaned_override.lower() not in _PLACEHOLDER_KEYS:
+        return cleaned_override
     load_dotenv(dotenv_path=ENV_PATH)
-    env_key = os.getenv("GEMINI_API_KEY")
-    if env_key and env_key.strip() and env_key.strip() != "your_api_key_here":
-        return env_key.strip()
+    env_key = _clean_secret(os.getenv("GEMINI_API_KEY"))
+    if env_key and env_key.lower() not in _PLACEHOLDER_KEYS:
+        return env_key
     return None
 
 
 def get_gemini_model(override_model: Optional[str] = None) -> str:
     """Resolve the configured Gemini model ID."""
-    if override_model and override_model.strip():
-        return override_model.strip()
+    cleaned_override = _clean_secret(override_model)
+    if cleaned_override:
+        return cleaned_override
     load_dotenv(dotenv_path=ENV_PATH)
-    env_model = os.getenv("GEMINI_MODEL")
-    if env_model and env_model.strip():
-        return env_model.strip()
+    env_model = _clean_secret(os.getenv("GEMINI_MODEL"))
+    if env_model:
+        return env_model
     return DEFAULT_GEMINI_MODEL
 
 

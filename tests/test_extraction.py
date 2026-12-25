@@ -10,8 +10,12 @@ from models import InvoiceExtractionSchema, LineItemSchema
 def test_get_gemini_api_key_ignores_placeholder(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "your_api_key_here")
     assert get_gemini_api_key() is None
+    monkeypatch.setenv("GEMINI_API_KEY", "your_real_key_here")
+    assert get_gemini_api_key() is None
     monkeypatch.setenv("GEMINI_API_KEY", "   ")
     assert get_gemini_api_key() is None
+    monkeypatch.setenv("GEMINI_API_KEY", '"fake-test-key"')
+    assert get_gemini_api_key() == "fake-test-key"
     monkeypatch.setenv("GEMINI_API_KEY", "fake-test-key")
     assert get_gemini_api_key() == "fake-test-key"
 
