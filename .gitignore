@@ -1,0 +1,33 @@
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python virtual environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local databases and runtime data
+*.db
+*.sqlite
+*.sqlite3
+data/
+uploads/
+tmp/
+
+# IDE, agent, and OS files
+.agents/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.pem
+*.key
+credentials*.json
+service_account*.json

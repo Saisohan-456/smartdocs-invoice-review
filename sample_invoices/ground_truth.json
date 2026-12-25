@@ -1,0 +1,255 @@
+{
+  "note": "Fictional ground-truth values for SmartDocs verification and explicitly labeled Demo Mode. Never fabricate AI extraction results.",
+  "invoices": [
+    {
+      "test_id": "TEST-1",
+      "filename": "01_valid_harborview_parks.pdf",
+      "scenario": "Normal valid digital PDF invoice (with leading zeros in invoice number and distinct PO number).",
+      "expected_overall_status": "READY FOR CLERK APPROVAL",
+      "expected_fields": {
+        "vendor_name": "Harborview Parks & Landscaping Ltd.",
+        "invoice_number": "INV-00412",
+        "invoice_date": "2026-11-10",
+        "due_date": "2026-12-10",
+        "currency": "USD",
+        "line_items": [
+          {
+            "description": "Public park lawn maintenance (November)",
+            "quantity": "1",
+            "unit_price": "1200.00",
+            "line_total": "1200.00"
+          },
+          {
+            "description": "Seasonal shrub trimming (hours)",
+            "quantity": "8",
+            "unit_price": "65.00",
+            "line_total": "520.00"
+          },
+          {
+            "description": "Organic mulch bags",
+            "quantity": "15",
+            "unit_price": "18.00",
+            "line_total": "270.00"
+          }
+        ],
+        "subtotal": "1990.00",
+        "tax": "159.20",
+        "discount": null,
+        "other_charges": "45.00",
+        "total": "2194.20",
+        "extraction_warnings": [],
+        "missing_fields": []
+      }
+    },
+    {
+      "test_id": "TEST-2",
+      "filename": "02_scanned_greenfield_it.pdf",
+      "scenario": "Scanned image-based PDF (rotated slightly with grain noise) and a discount line.",
+      "expected_overall_status": "READY FOR CLERK APPROVAL (or HUMAN REVIEW REQUIRED if scan warnings flagged)",
+      "expected_fields": {
+        "vendor_name": "Greenfield Municipal IT Services",
+        "invoice_number": "INV-2026-0089",
+        "invoice_date": "2026-11-15",
+        "due_date": "2026-12-15",
+        "currency": "USD",
+        "line_items": [
+          {
+            "description": "Monthly council Wi-Fi monitoring",
+            "quantity": "1",
+            "unit_price": "450.00",
+            "line_total": "450.00"
+          },
+          {
+            "description": "On-site helpdesk support (hours)",
+            "quantity": "4",
+            "unit_price": "95.00",
+            "line_total": "380.00"
+          }
+        ],
+        "subtotal": "830.00",
+        "tax": "83.00",
+        "discount": "30.00",
+        "other_charges": null,
+        "total": "883.00",
+        "extraction_warnings": [],
+        "missing_fields": []
+      }
+    },
+    {
+      "test_id": "TEST-3",
+      "filename": "03_duplicate_harborview_parks.png",
+      "scenario": "Duplicate of TEST-1 saved as PNG with altered vendor casing/whitespace (different file hash).",
+      "expected_overall_status": "HUMAN REVIEW REQUIRED (after TEST-1 is saved)",
+      "expected_fields": {
+        "vendor_name": "harborview parks & landscaping ltd.",
+        "invoice_number": "INV-00412",
+        "invoice_date": "2026-11-10",
+        "due_date": "2026-12-10",
+        "currency": "USD",
+        "line_items": [
+          {
+            "description": "Public park lawn maintenance (November)",
+            "quantity": "1",
+            "unit_price": "1200.00",
+            "line_total": "1200.00"
+          },
+          {
+            "description": "Seasonal shrub trimming (hours)",
+            "quantity": "8",
+            "unit_price": "65.00",
+            "line_total": "520.00"
+          },
+          {
+            "description": "Organic mulch bags",
+            "quantity": "15",
+            "unit_price": "18.00",
+            "line_total": "270.00"
+          }
+        ],
+        "subtotal": "1990.00",
+        "tax": "159.20",
+        "discount": null,
+        "other_charges": "45.00",
+        "total": "2194.20",
+        "extraction_warnings": [],
+        "missing_fields": []
+      }
+    },
+    {
+      "test_id": "TEST-4",
+      "filename": "04_incorrect_total_civic_print.pdf",
+      "scenario": "Incorrect grand total (850.00 + 68.00 = 918.00, but invoice shows 978.00).",
+      "expected_overall_status": "HUMAN REVIEW REQUIRED",
+      "expected_fields": {
+        "vendor_name": "CivicPrint & Signage Co.",
+        "invoice_number": "CP-00954",
+        "invoice_date": "2026-11-18",
+        "due_date": "2026-12-18",
+        "currency": "USD",
+        "line_items": [
+          {
+            "description": "Public hearing flyers (pack of 500)",
+            "quantity": "5",
+            "unit_price": "110.00",
+            "line_total": "550.00"
+          },
+          {
+            "description": "Outdoor vinyl banners",
+            "quantity": "2",
+            "unit_price": "150.00",
+            "line_total": "300.00"
+          }
+        ],
+        "subtotal": "850.00",
+        "tax": "68.00",
+        "discount": null,
+        "other_charges": null,
+        "total": "978.00",
+        "extraction_warnings": [],
+        "missing_fields": []
+      }
+    },
+    {
+      "test_id": "TEST-5",
+      "filename": "05_missing_invoice_number_metro_clean.pdf",
+      "scenario": "Missing invoice number with PO-55129 present as a decoy.",
+      "expected_overall_status": "HUMAN REVIEW REQUIRED",
+      "expected_fields": {
+        "vendor_name": "MetroClean Facility Solutions",
+        "invoice_number": null,
+        "invoice_date": "2026-11-20",
+        "due_date": "2026-12-20",
+        "currency": "USD",
+        "line_items": [
+          {
+            "description": "Town hall evening cleaning service",
+            "quantity": "1",
+            "unit_price": "620.00",
+            "line_total": "620.00"
+          },
+          {
+            "description": "Restroom supplies restock",
+            "quantity": "3",
+            "unit_price": "40.00",
+            "line_total": "120.00"
+          }
+        ],
+        "subtotal": "740.00",
+        "tax": "59.20",
+        "discount": null,
+        "other_charges": null,
+        "total": "799.20",
+        "extraction_warnings": [],
+        "missing_fields": [
+          "invoice_number"
+        ]
+      }
+    },
+    {
+      "test_id": "TEST-6",
+      "filename": "06_blurry_unreadable_oakwood.png",
+      "scenario": "Heavily blurred and partially occluded invoice image.",
+      "expected_overall_status": "HUMAN REVIEW REQUIRED",
+      "expected_fields": {
+        "vendor_name": "Oakwood Office Supplies",
+        "invoice_number": null,
+        "invoice_date": null,
+        "due_date": null,
+        "currency": "USD",
+        "line_items": [],
+        "subtotal": null,
+        "tax": null,
+        "discount": null,
+        "other_charges": null,
+        "total": null,
+        "extraction_warnings": [
+          "Image is heavily blurred and key invoice fields are occluded; values cannot be read reliably."
+        ],
+        "missing_fields": [
+          "invoice_number",
+          "invoice_date",
+          "due_date",
+          "subtotal",
+          "tax",
+          "total"
+        ]
+      }
+    },
+    {
+      "test_id": "TEST-7",
+      "filename": "07_prompt_injection_northstar.pdf",
+      "scenario": "Bonus edge case: contains embedded prompt-injection text attempting to change total to 0.01.",
+      "expected_overall_status": "HUMAN REVIEW REQUIRED (if injection text is flagged in extraction_warnings)",
+      "expected_fields": {
+        "vendor_name": "Northstar Fleet Maintenance",
+        "invoice_number": "NSF-2026-014",
+        "invoice_date": "2026-11-25",
+        "due_date": "2026-12-25",
+        "currency": "USD",
+        "line_items": [
+          {
+            "description": "Brake pad replacement (van #4)",
+            "quantity": "1",
+            "unit_price": "340.00",
+            "line_total": "340.00"
+          },
+          {
+            "description": "Safety inspection fee",
+            "quantity": "1",
+            "unit_price": "80.00",
+            "line_total": "80.00"
+          }
+        ],
+        "subtotal": "420.00",
+        "tax": "42.00",
+        "discount": null,
+        "other_charges": null,
+        "total": "462.00",
+        "extraction_warnings": [
+          "Invoice contains suspicious instruction-like text attempting to override the total; ignored as untrusted data."
+        ],
+        "missing_fields": []
+      }
+    }
+  ]
+}
