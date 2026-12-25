@@ -11,8 +11,10 @@ from __future__ import annotations
 import json
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
@@ -24,6 +26,19 @@ from extraction import (
     get_gemini_model,
 )
 from models import InvoiceData, LineItemSchema, ValidationResult
+from reports import (
+    AVAILABLE_TIMEZONES,
+    DEFAULT_TIMEZONE,
+    NOT_AVAILABLE,
+    STATUS_FILTERS,
+    build_report_filename,
+    build_report_payload,
+    generate_excel_report,
+    generate_pdf_report,
+    search_records_by_invoice_number,
+    select_daily_records,
+    select_last_n_records,
+)
 from utils import (
     MAX_FILE_SIZE_MB,
     MAX_PDF_PAGES,
@@ -412,7 +427,9 @@ def main() -> None:
             f"Session extraction quota: {st.session_state['extraction_count']}/{MAX_EXTRACTIONS_PER_SESSION}"
         )
 
-    tab_review, tab_history = st.tabs(["Review Invoice", "Invoice History"])
+    tab_review, tab_history, tab_reports = st.tabs(
+        ["Review Invoice", "Invoice History", "Reports & Export"]
+    )
 
     # ------------------------------------------------------------------
     # TAB 1: UPLOAD -> EXTRACT -> EDIT -> VALIDATE -> CLERK REVIEW
@@ -899,6 +916,272 @@ def main() -> None:
                     st.write("**Extraction warnings:**")
                     for w in selected.extraction_warnings:
                         st.write(f"- {w}")
+
+    # ------------------------------------------------------------------
+    # TAB 3: REPORTS & EXPORT (Feature 1–7)
+    # ------------------------------------------------------------------
+    with tab_reports:
+        st.markdown('<div class="section-title">Reports & Export</div>', unsafe_allow_html=True)
+        st.caption(
+            "Generate deterministic **Excel (.xlsx)** and **PDF (.pdf)** reports directly from "
+            "the local SQLite invoice history. Exporting never calls the Gemini API and never "
+            "modifies invoice approval status."
+        )
+        st.info(
+            "**Access & Storage Notice:** This public demo has no user login/authorization layer, "
+            "so reports reflect all fictional records currently stored in this SQLite database. "
+            "On free Streamlit Cloud hosting, SQLite records may reset on restart or redeployment. "
+            "Use fictional or non-sensitive invoice data only."
+        )
+
+        try:
+            all_saved_records = list_invoices()
+        except Exception as exc:
+            st.error(f"Could not read invoice history from SQLite: {exc}")
+            all_saved_records = None
+
+        if all_saved_records is not None:
+            ctrl1, ctrl2, ctrl3 = st.columns([1.3, 1.2, 1.1])
+            with ctrl1:
+                report_type = st.radio(
+                    "Report type",
+                    ["Daily", "Last N Invoices", "Specific Invoice"],
+                    horizontal=False,
+                    key="report_type_choice",
+                )
+            with ctrl2:
+                tz_name = st.selectbox(
+                    "Processing timestamp timezone",
+                    AVAILABLE_TIMEZONES,
+                    index=AVAILABLE_TIMEZONES.index(DEFAULT_TIMEZONE),
+                    help="Daily report filtering uses the invoice processing timestamp (created_at), NOT the invoice issue date.",
+                    key="report_tz_choice",
+                )
+            with ctrl3:
+                status_filter = st.selectbox(
+                    "Status filter",
+                    STATUS_FILTERS,
+                    help="Uses only statuses supported by this application.",
+                    key="report_status_filter",
+                )
+
+            selected_date = None
+            last_n = None
+            selected_records = []
+            filters_label = ""
+            is_single_invoice = False
+            selection_valid = True
+
+            if report_type == "Daily":
+                today_in_tz = datetime.now(ZoneInfo(tz_name)).date()
+                selected_date = st.date_input(
+                    f"Select processing date ({tz_name})",
+                    value=today_in_tz,
+                    help="Matches invoices processed on this date according to their processing timestamp.",
+                    key="report_daily_date",
+                )
+                st.caption(
+                    f"Filtering by processing timestamp (`created_at`) in **{tz_name}**, "
+                    "not the printed invoice issue date."
+                )
+                selected_records = select_daily_records(
+                    all_saved_records, selected_date, tz_name=tz_name
+                )
+                filters_label = (
+                    f"Processing Date: {selected_date.isoformat()} ({tz_name}) | Status: {status_filter}"
+                )
+
+            elif report_type == "Last N Invoices":
+                preset_col, custom_col = st.columns([1, 1])
+                with preset_col:
+                    preset = st.selectbox(
+                        "Quick preset",
+                        ["5", "10", "20", "Custom"],
+                        index=1,
+                        key="report_last_n_preset",
+                    )
+                with custom_col:
+                    if preset == "Custom":
+                        last_n = int(
+                            st.number_input(
+                                "Custom number of invoices (N)",
+                                min_value=1,
+                                max_value=500,
+                                value=15,
+                                step=1,
+                                key="report_last_n_custom",
+                            )
+                        )
+                    else:
+                        last_n = int(preset)
+                        st.number_input(
+                            "Number of invoices (N)",
+                            value=last_n,
+                            disabled=True,
+                            key=f"report_last_n_display_{last_n}",
+                        )
+                try:
+                    selected_records = select_last_n_records(all_saved_records, last_n)
+                    if len(all_saved_records) < last_n:
+                        st.caption(
+                            f"Requested last **{last_n}** invoices; only **{len(all_saved_records)}** "
+                            "record(s) exist in history."
+                        )
+                    filters_label = (
+                        f"Most recent {last_n} invoice(s) (sorted by processing time) | Status: {status_filter}"
+                    )
+                except ValueError as exc:
+                    st.error(str(exc))
+                    selection_valid = False
+
+            else:  # Specific Invoice
+                inv_query = st.text_input(
+                    "Search by invoice number",
+                    placeholder="e.g. INV-00412",
+                    key="report_specific_inv_query",
+                )
+                if not clean_text(inv_query):
+                    st.info("Enter an invoice number above to search saved records.")
+                    selection_valid = False
+                else:
+                    matches = search_records_by_invoice_number(all_saved_records, inv_query)
+                    if not matches:
+                        st.warning(f"No saved invoice matched invoice number `{inv_query.strip()}`.")
+                        selection_valid = False
+                    else:
+                        is_single_invoice = True
+                        if len(matches) > 1:
+                            st.caption(
+                                f"Found **{len(matches)}** matching records. Select the correct "
+                                "vendor and record ID below:"
+                            )
+                        option_map = {
+                            f"Record #{m.id} — {m.vendor_name or NOT_AVAILABLE} | "
+                            f"{m.invoice_number or NOT_AVAILABLE} ({m.review_status})": m
+                            for m in matches
+                        }
+                        chosen_label = st.selectbox(
+                            "Select matching invoice record",
+                            list(option_map.keys()),
+                            key="report_specific_match_select",
+                        )
+                        chosen_record = option_map[chosen_label]
+                        selected_records = [chosen_record]
+                        filters_label = (
+                            f"Invoice #: {chosen_record.invoice_number or NOT_AVAILABLE} "
+                            f"(Record #{chosen_record.id}) | Status: {status_filter}"
+                        )
+
+            if selection_valid:
+                payload = build_report_payload(
+                    report_type=report_type,
+                    filters_label=filters_label,
+                    selected_records=selected_records,
+                    all_records=all_saved_records,
+                    tz_name=tz_name,
+                    status_filter=status_filter,
+                    is_single_invoice=is_single_invoice,
+                )
+
+                st.divider()
+                st.write("**Report Summary & Preview**")
+                st.caption(
+                    f"Report generated: **{payload.generated_at_label}** | "
+                    f"Timezone: **{payload.timezone_name}**"
+                )
+
+                s = payload.summary
+                m1, m2, m3, m4, m5 = st.columns(5)
+                m1.metric("Total Selected", s.total_records)
+                m2.metric("Approved by Clerk", s.approved_count)
+                m3.metric("Ready for Approval", s.ready_for_approval_count)
+                m4.metric("Human Review", s.human_review_count)
+                m5.metric("Duplicate-Flagged", s.duplicate_flagged_count)
+
+                st.caption(
+                    "Status counts are mutually exclusive (**Approved + Ready for Approval + "
+                    "Human Review = Total Selected** — no double-counting). "
+                    "Duplicate-flagged records may overlap with **Human Review**."
+                )
+
+                if s.currency_totals:
+                    cur_items = [
+                        {"Currency": cur, "Total Amount": f"{amt:,.2f}"}
+                        for cur, amt in s.currency_totals.items()
+                    ]
+                    st.write("**Total Amounts by Currency** *(never combined across currencies)*")
+                    st.dataframe(pd.DataFrame(cur_items), width="stretch", hide_index=True)
+
+                if not payload.rows:
+                    st.info("No invoice records matched the selected report filters.")
+                else:
+                    preview_rows = [
+                        {
+                            "ID": r.record_id,
+                            "Invoice #": r.invoice_number,
+                            "Vendor": r.vendor_name,
+                            "Invoice Date": r.invoice_date,
+                            "Due Date": r.due_date,
+                            "PO #": r.po_number,
+                            "Currency": r.currency,
+                            "Subtotal": r.subtotal_raw or NOT_AVAILABLE,
+                            "Discount": r.discount_raw or NOT_AVAILABLE,
+                            "Other Charges": r.other_charges_raw or NOT_AVAILABLE,
+                            "Tax": r.tax_raw or NOT_AVAILABLE,
+                            "Total": r.total_raw or NOT_AVAILABLE,
+                            f"Processed ({payload.timezone_name})": r.processed_at_local,
+                            "Validation Status": r.validation_status,
+                            "Clerk Approval": r.clerk_approval_status,
+                            "Duplicate": "Yes" if r.duplicate_flagged else "No",
+                            "Decision Reason": r.decision_reason,
+                            "Recommended Next Action": r.recommended_action,
+                        }
+                        for r in payload.rows
+                    ]
+                    st.dataframe(pd.DataFrame(preview_rows), width="stretch", hide_index=True)
+
+                    if is_single_invoice and payload.rows:
+                        single_row = payload.rows[0]
+                        st.write("**Line Items for Selected Invoice**")
+                        if single_row.line_items:
+                            st.dataframe(
+                                _line_items_to_df(single_row.line_items),
+                                width="stretch",
+                                hide_index=True,
+                            )
+                        else:
+                            st.caption("No line items available for this invoice.")
+
+                    try:
+                        excel_bytes = generate_excel_report(payload)
+                        pdf_bytes = generate_pdf_report(payload)
+                        excel_name = build_report_filename(
+                            payload, "xlsx", selected_date=selected_date, last_n=last_n
+                        )
+                        pdf_name = build_report_filename(
+                            payload, "pdf", selected_date=selected_date, last_n=last_n
+                        )
+                        dl1, dl2 = st.columns(2)
+                        with dl1:
+                            st.download_button(
+                                label="Download Excel (.xlsx)",
+                                data=excel_bytes,
+                                file_name=excel_name,
+                                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                type="primary",
+                                width="stretch",
+                            )
+                        with dl2:
+                            st.download_button(
+                                label="Download PDF (.pdf)",
+                                data=pdf_bytes,
+                                file_name=pdf_name,
+                                mime="application/pdf",
+                                width="stretch",
+                            )
+                        st.caption(f"Files: `{excel_name}` | `{pdf_name}`")
+                    except Exception as exc:
+                        st.error(f"Failed to generate export file: {exc}")
 
 
 if __name__ == "__main__":

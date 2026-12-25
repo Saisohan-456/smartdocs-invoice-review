@@ -58,6 +58,7 @@ The Invoice That Almost Got Paid/
 ├── models.py                     # Pydantic schemas and data models
 ├── validation.py                 # Deterministic Python validation (independent of AI)
 ├── database.py                   # SQLite persistence, parameterized SQL, duplicate checks
+├── reports.py                    # Deterministic reporting, Excel (.xlsx) & PDF (.pdf) exports
 ├── utils.py                      # Normalization, Decimal/date parsing, hashing, PDF/image handling
 ├── requirements.txt              # Python dependencies
 ├── .env.example                  # Placeholder for GEMINI_API_KEY and optional settings
@@ -74,6 +75,7 @@ The Invoice That Almost Got Paid/
 │   ├── test_database.py
 │   ├── test_duplicates.py
 │   ├── test_extraction.py
+│   ├── test_reports.py
 │   └── test_utils.py
 ├── QUESTIONS_AND_ASSUMPTIONS.md
 ├── VERIFICATION_LOG.md
@@ -111,6 +113,7 @@ SQLite Database (data/invoices.db) -> Invoice History tab & search
 - **C. Validation Results:** Clear individual checks and three overall statuses: `READY FOR CLERK APPROVAL`, `HUMAN REVIEW REQUIRED`, `EXTRACTION FAILED`.
 - **D. Clerk Review:** **Recheck Invoice** button, explicit confirmation checkbox, **Save as Approved Record** (disabled if any blocking check fails), and **Save as Human Review Required** (logs flagged/duplicate invoices safely).
 - **E. Invoice History:** Search saved records by vendor or invoice number and inspect line items and warnings.
+- **F. Reports & Export:** Generate **Daily** (filtered by processing timestamp in a selectable timezone such as `UTC` or `Asia/Kolkata`, not invoice issue date), **Last N Invoices** (presets `5`, `10`, `20`, or custom), and **Specific Invoice** (search by invoice number with disambiguation by vendor & record ID) reports. Includes status filtering (`All`, `Approved by Clerk`, `Ready for Clerk Approval`, `Human Review Required`), non-overlapping summary counts (with duplicate overlap noted), currency-grouped totals (never combined), live preview, and in-memory **Excel (`.xlsx` — Summary, Invoice Details, Validation Issues, Line Items, formula-injection protection, leading zeros preserved as text)** and **PDF (`.pdf` — multi-page landscape summary + portrait single-invoice with line items + page numbers)** downloads without calling Gemini or altering approval statuses.
 - **Clearly separated Demo Mode (optional sidebar tool):** Loads fictional ground-truth JSON from `sample_invoices/ground_truth.json` without calling Gemini — explicitly labeled as **NOT AI**.
 
 ### Technology Stack
@@ -121,6 +124,8 @@ SQLite Database (data/invoices.db) -> Invoice History tab & search
 - PyMuPDF (`fitz`) and Pillow
 - Pydantic v2
 - `python-dotenv`
+- `openpyxl` (formatted `.xlsx` report export) and `reportlab` (multi-page `.pdf` report export)
+- `tzdata` (IANA timezone support for daily report filtering on Windows/Linux)
 - `pytest`
 
 ### Running Locally on Windows (PowerShell)
@@ -211,6 +216,8 @@ Double-check `git status` before committing to ensure `.env`, `*.db`, `.venv/`, 
 - **Hosted SQLite limitation:** On free Streamlit Community Cloud instances, the local filesystem (including `data/invoices.db`) is **ephemeral** and may reset on restarts or redeployments. Additionally, records stored in a single hosted SQLite file may be visible to other demo visitors in the **Invoice History** tab. For durable, tenant-isolated production storage, replace SQLite with an authenticated managed database (e.g., PostgreSQL).
 - **Cost & abuse guardrails:** Extractions run **only** on explicit button click (never on reruns), with per-session quota (`15` extractions/session) and a `5`-second cooldown, plus file-type, size (`10 MB`), and page-count (`10` pages) limits.
 - **No real payments:** The application never connects to any bank, ERP, or payment gateway.
+- **No destructive schema changes:** Existing SQLite records are preserved as-is; because the current schema does not store a Purchase Order (PO) number column, exported reports display `Not available` for PO Number rather than inventing data.
+- **Public report access limitation:** Because this prototype has no authentication layer, the **Reports & Export** tab reads all fictional records currently in the demo SQLite database. Never upload confidential council invoices to the public demo.
 
 ### Design Decisions & Trade-offs
 - **Why Streamlit?** Fastest clean UI for a 4–6 hour Python prototype without adding React/Node build overhead.
@@ -223,7 +230,7 @@ Double-check `git status` before committing to ensure `.env`, `*.db`, `.venv/`, 
 
 ## How I checked it works
 
-- **Automated unit & integration tests (`pytest`):** 30 passing tests covering validation rules, rounding tolerance, duplicate detection, SQLite persistence, idempotent saves, file/amount/date parsing, and mocked extraction error handling (missing key, unsupported/empty files, 503 high demand, 429 rate limit, malformed JSON).
+- **Automated unit & integration tests (`pytest`):** 38 passing tests covering validation rules, rounding tolerance, duplicate detection, SQLite persistence, idempotent saves, file/amount/date parsing, mocked extraction error handling (`503`, `429`, missing key, malformed JSON), and **Reports & Export** (timezone boundaries, Last N tie-breaking, specific invoice disambiguation, status distinction, duplicate overlap, multi-currency totals, formula-injection protection, Excel workbook sheets/formatting, multi-page & single-invoice PDF generation, and empty reports).
 - **Live Gemini AI verification (`gemini-3.5-flash-lite`):** Tested all 7 fictional sample invoices in `sample_invoices/` plus 1 unseen multi-currency (`GBP`) invoice (`unseen_bluewater_utilities.pdf`). Verified duplicate detection across PDF→PNG format change, prompt-injection detection, and honest OCR misread logging on the blurry image (`TEST-6`). Full table in [VERIFICATION_LOG.md](VERIFICATION_LOG.md).
 - **End-to-end UI flow check (`AppTest`):** Verified Demo Mode workflow with a temporary SQLite database: `TEST-1` approval gated by checkbox → `TEST-3` duplicate detected & approval disabled → `TEST-4` edit & `Recheck Invoice` transitions to `READY FOR CLERK APPROVAL`.
 - **Sample invoices:** 7 fictional test files (6 required scenarios + 1 bonus prompt-injection invoice) generated in `sample_invoices/` with `sample_invoices/ground_truth.json`.
