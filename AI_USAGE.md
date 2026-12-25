@@ -23,7 +23,7 @@
   - [ ] Ran `pytest` locally and confirmed the test results in `VERIFICATION_LOG.md`.
   - [ ] Added my own `GEMINI_API_KEY` to `.env` (never committed) and manually tested the real Gemini extraction against all sample invoices in `sample_invoices/`.
   - [ ] Updated `VERIFICATION_LOG.md` with the real extraction results and any mistakes or missing fields I observed.
-  - [ ] Recorded a 3–5 minute demo video following `DEMO_SCRIPT.md`.
+  - [ ] Recorded a 3–5 minute demo video (optional/when ready).
 
 ---
 

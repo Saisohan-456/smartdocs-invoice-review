@@ -77,8 +77,7 @@ The Invoice That Almost Got Paid/
 │   └── test_utils.py
 ├── QUESTIONS_AND_ASSUMPTIONS.md
 ├── VERIFICATION_LOG.md
-├── AI_USAGE.md
-└── DEMO_SCRIPT.md
+└── AI_USAGE.md
 ```
 
 ### Architecture & Data Flow
@@ -249,5 +248,3 @@ Full details (including tool roles, what was AI-assisted vs reviewed, catches ma
 ---
 
 ## Demo: `<link to a 3–5 minute video>`
-
-See [DEMO_SCRIPT.md](DEMO_SCRIPT.md) for the walkthrough plan.
