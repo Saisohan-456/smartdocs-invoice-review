@@ -204,7 +204,7 @@ Double-check `git status` before committing to ensure `.env`, `*.db`, `.venv/`, 
 
 > **Hosting limitation:** On free Streamlit Community Cloud instances, the local filesystem (including `data/invoices.db`) is **ephemeral** and may reset on restarts or redeployments. For durable production storage, replace SQLite with a managed database (e.g., PostgreSQL). For this hiring assessment, a local demonstration or screen recording is recommended alongside any live link.
 
-- **GitHub Repository URL:** `<add GitHub URL after creating and pushing repo>`
+- **GitHub Repository URL:** https://github.com/Saisohan-456/smartdocs-invoice-review
 - **Live URL:** `<add Streamlit Community Cloud URL after deploying>`
 
 ### Data Privacy & Public Hosting Considerations
