@@ -254,4 +254,4 @@ Full details (including tool roles, what was AI-assisted vs reviewed, catches ma
 
 ---
 
-## Demo: `<link to a 3–5 minute video>`
+
